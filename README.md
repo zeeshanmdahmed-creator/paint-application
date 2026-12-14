@@ -15,3 +15,14 @@ with transparent selection support), canvas resize handles, zoom, gridlines, rul
 status bar, open/save PNG/JPG/BMP/WebP, paste, print, keyboard shortcuts, undo/redo.
 
 Original implementation and icons. No Microsoft assets or code.
+
+## Premium upgrade
+Dark/light elegant glass UI with organised premium panels: Layers (add/duplicate/
+visibility/opacity/blend/flatten), History, Properties (brush size/opacity, stylus
+pressure, canvas size, fit-to-screen), 10 brush presets, Colour harmony
+(complementary/analogous/triadic/split/shades/tints), gradient + pattern fills,
+filters & adjustments (grayscale, sepia, blur, vivid, posterize, pixelate, sharpen,
+brightness/contrast/saturation/hue), autosave with recovery, recent files,
+export quality + 1×/2×/3× scale, adaptive undo for large canvases, keyboard
+shortcut help (?), accessibility labels/focus/reduced-motion, mobile bottom-sheet panels.
+All classic Paint tools and Photoshop-style transforms preserved.
