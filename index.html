@@ -74,6 +74,20 @@ select{font:inherit;font-size:12px;padding:1px}
 .dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .dlg .btns button{border:1px solid #adadad;padding:5px 22px;background:#f0f0f0}
 .dlg .btns button:hover{background:var(--hover)}
+#tfBar{display:none;align-items:center;gap:6px;flex-wrap:wrap;background:#ececec;border-bottom:1px solid var(--border);padding:4px 10px;font-size:12px}
+#tfBar b{font-weight:600}#tfBar label{display:flex;align-items:center;gap:3px;color:#444}
+#tfBar input{width:58px;padding:2px 4px;font:inherit;border:1px solid #b5b5b5}
+#tfBar button{border:1px solid #b5b5b5;background:#fff;padding:2px 9px}
+#tfBar .sep{width:1px;height:18px;background:#c8c8c8;margin:0 3px}
+#tfCanvas{position:absolute;display:none;z-index:6;pointer-events:none}
+#tfOverlay{position:absolute;left:0;top:0;width:100%;height:100%;display:none;z-index:8;pointer-events:none}
+#tfOverlay svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#tfOverlay .tfPoly{fill:rgba(0,120,215,.04);stroke:#0078d7;stroke-width:1.2;pointer-events:all;cursor:move}
+#tfOverlay .tfGrid{fill:none;stroke:rgba(0,120,215,.55);stroke-width:1;pointer-events:none}
+#tfOverlay .tfLine{stroke:#0078d7;stroke-width:1;pointer-events:none}
+.tfh{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:1.5px solid #0078d7;z-index:9;pointer-events:all;touch-action:none}
+.tfh.rot{border-radius:50%;cursor:grab;background:#e5f1fb}
+.tfh.warpPt{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%}
 @media(max-width:760px){.big{min-width:44px;padding:4px 4px}.group{padding:0 5px}#ribbon{min-height:92px}}
 </style></head><body>
 <div id="app">
@@ -86,12 +100,25 @@ select{font:inherit;font-size:12px;padding:1px}
  </div>
  <div id="tabs"><button id="fileTab">File</button><button data-tab="home" class="on">Home</button><button data-tab="view">View</button></div>
  <div id="ribbon"></div>
+ <div id="tfBar"><b id="tfModeLabel">Free Transform</b><span class="sep"></span>
+  <label>X <input id="tfX" type="number" step="1"></label>
+  <label>Y <input id="tfY" type="number" step="1"></label>
+  <label>W <input id="tfW" type="number" step="1" min="1">px</label>
+  <label>H <input id="tfH" type="number" step="1" min="1">px</label><span class="sep"></span>
+  <label>∠ <input id="tfRot" type="number" step="1">°</label>
+  <label>Skew H <input id="tfSkewX" type="number" step="1">°</label>
+  <label>Skew V <input id="tfSkewY" type="number" step="1">°</label><span class="sep"></span>
+  <button id="tfFlipH" title="Flip horizontal">⇋ Flip H</button>
+  <button id="tfFlipV" title="Flip vertical">⇅ Flip V</button><span class="sep"></span>
+  <button id="tfCommit" title="Commit transform (Enter)">✓</button>
+  <button id="tfCancel" title="Cancel transform (Esc)">✕</button>
+  <span style="color:#666">Enter = commit · Esc = cancel · right-click = transform menu</span></div>
  <div id="work"><div id="stage">
    <canvas id="rulerH" height="18"></canvas><canvas id="rulerV" width="18"></canvas>
    <div id="canvasWrap">
     <canvas id="doc" width="1152" height="648"></canvas>
     <canvas id="gridOverlay"></canvas><canvas id="overlay"></canvas>
-    <div id="selBox"></div><textarea id="textBox" spellcheck="false"></textarea>
+    <div id="selBox"></div><canvas id="tfCanvas"></canvas><div id="tfOverlay"></div><textarea id="textBox" spellcheck="false"></textarea>
     <div class="handle" data-h="e"></div><div class="handle" data-h="s"></div><div class="handle" data-h="se"></div>
    </div>
  </div></div>
@@ -164,7 +191,7 @@ function renderRibbon(){
  const tools=[['pencil','✏','Pencil'],['fill','🪣','Fill with color'],['text','A','Text'],['eraser','🧽','Eraser'],['picker','💉','Color picker'],['magnifier','🔍','Magnifier']];
  R.innerHTML=
   group('Clipboard',big('pasteBtn','📋','Paste','Paste (Ctrl+V)')+`<div class="col">${small('cutBtn','✂','Cut')}${small('copyBtn','📄','Copy')}</div>`)+
-  group('Image',`<div class="col">${small('selectBtn','⬚','Select ▾')}${small('cropBtn','⌗','Crop')}${small('resizeBtn','⤢','Resize')}</div><div class="col">${small('rotateBtn','⟳','Rotate ▾')}${small('invertBtn','◐','Invert colors')}</div>`)+
+  group('Image',`<div class="col">${small('selectBtn','⬚','Select ▾')}${small('cropBtn','⌗','Crop')}${small('resizeBtn','⤢','Resize')}</div><div class="col">${small('rotateBtn','⟳','Rotate ▾')}${small('transformBtn','⛶','Transform ▾')}${small('invertBtn','◐','Invert colors')}</div>`)+
   group('Tools',`<div class="gridTools">${tools.map(t=>`<button data-tool="${t[0]}" title="${t[2]}" class="${tool===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`)+
   group('Brushes',big('brushBtn',(BRUSHES.find(b=>b[0]===brushType)||BRUSHES[0])[1],'Brushes ▾'))+
   group('Shapes',`<div><div class="shapesGrid">${SHAPES.map(s=>`<button data-shape="${s[0]}" title="${s[2]}" class="${tool==='shape'&&shapeType===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>
@@ -185,14 +212,18 @@ function renderRibbon(){
  $('#col1box').onclick=()=>pickCustom(c=>color1=c);$('#col2box').onclick=()=>pickCustom(c=>color2=c);
  $('#editColors').onclick=()=>pickCustom(c=>color1=c);
  $('#pasteBtn').onclick=pasteClipboard;$('#copyBtn').onclick=copySelection;$('#cutBtn').onclick=cutSelection;
- $('#cropBtn').onclick=cropAction;$('#resizeBtn').onclick=resizeDialog;$('#invertBtn').onclick=invertColors;
+ $('#cropBtn').onclick=cropAction;$('#transformBtn').onclick=e=>showMenu(e.currentTarget,transformMenuItems());$('#resizeBtn').onclick=resizeDialog;$('#invertBtn').onclick=invertColors;
  $('#selectBtn').onclick=e=>showMenu(e.currentTarget,[
    ['▭ Rectangular selection',()=>setTool('selectRect')],['✎ Free-form selection',()=>setTool('selectFree')],
    ['⬚ Select all',selectAll,'Ctrl+A'],['🗑 Delete',deleteSelection,'Del'],'-',
-   [(transparentSel?'☑':'☐')+' Transparent selection',()=>{transparentSel=!transparentSel;applyTransparent()}]]);
+   [(transparentSel?'☑':'☐')+' Transparent selection',()=>{transparentSel=!transparentSel;applyTransparent()}],'-',
+   ['⛶ Free Transform',()=>startTransform('free'),'Ctrl+T'],['↗ Skew',()=>startTransform('skew')],
+   ['⬔ Distort',()=>startTransform('distort')],['⬓ Perspective',()=>startTransform('perspective')],
+   ['〰 Warp',()=>startTransform('warp')]]);
  $('#rotateBtn').onclick=e=>showMenu(e.currentTarget,[
-   ['⟳ Rotate right 90°',()=>transform('r90')],['⟲ Rotate left 90°',()=>transform('l90')],['↔ Rotate 180°',()=>transform('r180')],'-',
-   ['⇋ Flip vertical',()=>transform('flipV')],['⇅ Flip horizontal',()=>transform('flipH')]]);
+   ['⟳ Rotate right 90°',()=>smartRotateFlip('r90')],['⟲ Rotate left 90°',()=>smartRotateFlip('l90')],['↔ Rotate 180°',()=>smartRotateFlip('r180')],'-',
+   ['⇋ Flip horizontal',()=>smartRotateFlip('flipH')],['⇅ Flip vertical',()=>smartRotateFlip('flipV')],'-',
+   ['⛶ Free Transform',()=>startTransform('free'),'Ctrl+T']]);
  $('#brushBtn').onclick=e=>showMenu(e.currentTarget,BRUSHES.map(b=>[b[1]+' '+b[2],()=>{brushType=b[0];setTool('brush')}]));
  $('#sizeBtn').onclick=e=>showMenu(e.currentTarget,[1,2,3,4,5,8,12,16,24,32].map(n=>[`<span style="display:inline-block;width:44px;height:${Math.min(n,14)}px;background:#333;vertical-align:middle"></span> ${n}px`,()=>brushSize=n]));
 }
@@ -209,6 +240,14 @@ function showMenu(anchor,items){const m=$('#popMenu');m.innerHTML='';
   b.onclick=()=>{hideMenus();it[1]()};m.appendChild(b)});
  const r=anchor.getBoundingClientRect();m.style.display='block';
  m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-6)+'px';m.style.top=(r.bottom+2)+'px'}
+function showMenuAt(x,y,items){const m=$('#popMenu');m.innerHTML='';
+ items.forEach(it=>{if(it==='-'){m.appendChild(el('<hr>'));return}
+  if(it[0].startsWith('#')){const h=el(`<div class="mh">${it[0].slice(1)}</div>`);m.appendChild(h);return}
+  const b=el(`<button><span>${it[0]}</span>${it[2]?`<span class="k">${it[2]}</span>`:''}</button>`);
+  b.onclick=()=>{hideMenus();it[1]()};m.appendChild(b)});
+ m.style.display='block';
+ m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-6))+'px';
+ m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-6))+'px'}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu')&&!e.target.closest('#fileTab'))hideMenus()});
 $('#fileTab').onclick=()=>{const m=$('#fileMenu');m.innerHTML='';
  const back=el('<button class="back">←</button>');back.onclick=hideMenus;m.appendChild(back);
@@ -315,16 +354,17 @@ function constrain(a,b,e){if(!e.shiftKey)return b;const dx=b.x-a.x,dy=b.y-a.y;
 /* ---------- selection ---------- */
 let sel=null; // {x,y,w,h,canvas,orig}
 const selBox=$('#selBox');
-function showSelection(){selBox.innerHTML='';if(!sel){selBox.style.display='none';return}
+function showSelection(){selBox.innerHTML='';if(!sel||tf){selBox.style.display='none';return}
  selBox.appendChild(sel.canvas);
  [['nw',-4,-4],['n','50%',-4],['ne','calc(100% - 4px)',-4],['w',-4,'50%'],['e','calc(100% - 4px)','50%'],['sw',-4,'calc(100% - 4px)'],['s','50%','calc(100% - 4px)'],['se','calc(100% - 4px)','calc(100% - 4px)']]
  .forEach(([h,l,t])=>{const d=el(`<div class="sh" data-sh="${h}"></div>`);d.style.left=typeof l==='number'?l+'px':l;d.style.top=typeof t==='number'?t+'px':t;
   d.style.cursor=h+'-resize';selBox.appendChild(d)});
  positionSelection()}
-function positionSelection(){if(!sel)return;selBox.style.display='block';
+function positionSelection(){if(tf){renderTransform();return}if(!sel)return;selBox.style.display='block';
  selBox.style.left=sel.x*zoom+'px';selBox.style.top=sel.y*zoom+'px';
  selBox.style.width=sel.w*zoom+'px';selBox.style.height=sel.h*zoom+'px'}
-function applyTransparent(){if(!sel||!sel.orig)return;sel.canvas=cloneCanvas(sel.orig);
+function applyTransparent(){if(tf){tf.src=keyedCanvas(tf.orig);renderTransform();return}
+ if(!sel||!sel.orig)return;sel.canvas=cloneCanvas(sel.orig);
  if(transparentSel){const x=sel.canvas.getContext('2d'),img=x.getImageData(0,0,sel.w,sel.h),d=img.data,[r,g,b]=hexRgb(color2);
   for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-r)<12&&Math.abs(d[i+1]-g)<12&&Math.abs(d[i+2]-b)<12)d[i+3]=0;
   x.putImageData(img,0,0)}showSelection()}
@@ -339,10 +379,10 @@ function makeSelection(x,y,w,h,maskPts){
   dctx.fillStyle=color2;dctx.fillRect(x,y,w,h);dctx.restore();
  }else{cx.drawImage(doc,x,y,w,h,0,0,w,h);dctx.fillStyle=color2;dctx.fillRect(x,y,w,h)}
  sel={x,y,w,h,canvas:c,orig:cloneCanvas(c)};applyTransparent();showSelection();markDirty();return true}
-function commitSelection(){if(!sel)return;dctx.drawImage(sel.canvas,sel.x,sel.y,sel.w,sel.h);sel=null;showSelection();markDirty()}
+function commitSelection(){if(tf)commitTransform();if(!sel)return;dctx.drawImage(sel.canvas,sel.x,sel.y,sel.w,sel.h);sel=null;showSelection();markDirty()}
 function selectAll(){commitSelection();makeSelection(0,0,doc.width,doc.height)}
-function deleteSelection(){if(sel){sel=null;showSelection();markDirty()}else{pushUndo();dctx.fillStyle=color2;dctx.fillRect(0,0,doc.width,doc.height);markDirty()}}
-async function copySelection(){if(!sel){selectAll()}if(!sel)return;
+function deleteSelection(){if(tf)cancelTransform();if(sel){sel=null;showSelection();markDirty()}else{pushUndo();dctx.fillStyle=color2;dctx.fillRect(0,0,doc.width,doc.height);markDirty()}}
+async function copySelection(){if(tf)commitTransform();if(!sel){selectAll()}if(!sel)return;
  try{const blob=await new Promise(r=>sel.canvas.toBlob(r,'image/png'));
   await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])}catch(e){}}
 async function cutSelection(){await copySelection();deleteSelection()}
@@ -355,7 +395,7 @@ function pasteImage(src){const img=new Image();img.onload=()=>{commitSelection()
   const c=blank(img.naturalWidth,img.naturalHeight);c.getContext('2d').drawImage(img,0,0);
   sel={x:0,y:0,w:c.width,h:c.height,canvas:c,orig:cloneCanvas(c)};applyTransparent();showSelection();markDirty()};
  img.src=src}
-function cropAction(){
+function cropAction(){if(tf)commitTransform();
  if(sel){const{x,y,w,h,canvas}=sel;sel=null;showSelection();doc.width=w;doc.height=h;
   dctx.fillStyle='#fff';dctx.fillRect(0,0,w,h);dctx.drawImage(canvas,0,0);layout();markDirty()}
  else setTool('crop')}
@@ -370,6 +410,345 @@ function transform(kind){commitSelection();pushUndo();const src=cloneCanvas(doc)
  dctx.drawImage(src,0,0);dctx.restore();layout();markDirty()}
 function invertColors(){commitSelection();pushUndo();const img=dctx.getImageData(0,0,doc.width,doc.height),d=img.data;
  for(let i=0;i<d.length;i+=4){d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2]}dctx.putImageData(img,0,0);markDirty()}
+/* ---------- Photoshop-style selection transforms ----------
+   Free Transform / Scale / Rotate / Skew / Distort / Perspective / Warp.
+   The selection texture is re-rendered through a homography (quad modes)
+   or a bicubic warp mesh, triangulated with affine texture mapping, so
+   real pixels warp with the box. Transparent selection is honoured. */
+let tf=null; // {mode,src,orig,quad:[TL,TR,BR,BL],warp:4x4 grid|null,rot,skewX,skewY}
+const tfCanvas=$('#tfCanvas'),tfOverlay=$('#tfOverlay');
+const TF_LABELS={free:'Free Transform',scale:'Scale',rotate:'Rotate',skew:'Skew',distort:'Distort',perspective:'Perspective',warp:'Warp'};
+function keyedCanvas(orig){const c=cloneCanvas(orig);
+ if(transparentSel){const x=c.getContext('2d'),img=x.getImageData(0,0,c.width,c.height),d=img.data,[r,g,b]=hexRgb(color2);
+  for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-r)<12&&Math.abs(d[i+1]-g)<12&&Math.abs(d[i+2]-b)<12)d[i+3]=0;
+  x.putImageData(img,0,0)}return c}
+function tfPoints(){return tf.mode==='warp'&&tf.warp?tf.warp.flat():tf.quad}
+function tfCentroid(pts){pts=pts||tfPoints();return{x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length}}
+function tfBBox(pts){pts=pts||tfPoints();const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+ return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
+function tfApply(fn){tf.quad=tf.quad.map(fn);if(tf.warp)tf.warp=tf.warp.map(row=>row.map(fn))}
+function tfSyncQuadFromWarp(){if(tf.warp)tf.quad=[{...tf.warp[0][0]},{...tf.warp[0][3]},{...tf.warp[3][3]},{...tf.warp[3][0]}]}
+function warpFromQuad(q){const rows=[];
+ for(let r=0;r<4;r++){const row=[];for(let c=0;c<4;c++)row.push(mapQuadPoint(q,c/3,r/3));rows.push(row)}return rows}
+function startTransform(mode){
+ mode=mode||'free';
+ if(tf){setTransformMode(mode);return}
+ commitText();
+ if(!sel){selectAll();if(!sel)return}
+ tf={mode,src:cloneCanvas(sel.canvas),orig:cloneCanvas(sel.orig),
+  quad:[{x:sel.x,y:sel.y},{x:sel.x+sel.w,y:sel.y},{x:sel.x+sel.w,y:sel.y+sel.h},{x:sel.x,y:sel.y+sel.h}],
+  warp:null,rot:0,skewX:0,skewY:0};
+ if(mode==='warp')tf.warp=warpFromQuad(tf.quad);
+ selBox.style.display='none';
+ $('#tfBar').style.display='flex';
+ buildTfHandles();renderTransform();syncTfBar()}
+function setTransformMode(mode){
+ if(!tf){startTransform(mode);return}
+ if(mode==='warp'&&!tf.warp)tf.warp=warpFromQuad(tf.quad);
+ if(tf.mode==='warp'&&mode!=='warp')tfSyncQuadFromWarp();
+ tf.mode=mode;buildTfHandles();renderTransform();syncTfBar()}
+function endTransformUI(){tf=null;tfCanvas.style.display='none';tfOverlay.style.display='none';$('#tfBar').style.display='none'}
+function commitTransform(){
+ if(!tf)return;
+ const bb=tfBBox(),ox=Math.floor(bb.x),oy=Math.floor(bb.y);
+ const w=Math.max(1,Math.ceil(bb.x+bb.w)-ox),h=Math.max(1,Math.ceil(bb.y+bb.h)-oy);
+ const c=blank(w,h),o=blank(w,h);
+ renderMesh(c.getContext('2d'),tf.src,ox,oy);
+ renderMesh(o.getContext('2d'),tf.orig,ox,oy);
+ sel={x:ox,y:oy,w,h,canvas:c,orig:o};
+ endTransformUI();showSelection();markDirty()}
+function cancelTransform(){if(!tf)return;endTransformUI();applyTransparent();showSelection()}
+function flipTransform(axis){if(!tf)return;const c=tfCentroid();
+ tfApply(p=>axis==='h'?{x:2*c.x-p.x,y:p.y}:{x:p.x,y:2*c.y-p.y});renderTransform();syncTfBar()}
+function rotateTransformBy(deg){if(!tf)return;const c=tfCentroid(),a=deg*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+ tfApply(p=>{const dx=p.x-c.x,dy=p.y-c.y;return{x:c.x+dx*cos-dy*sin,y:c.y+dx*sin+dy*cos}});
+ tf.rot+=deg;renderTransform();syncTfBar()}
+function shearTransform(degX,degY){if(!tf)return;const c=tfCentroid();
+ const tx=Math.tan(degX*Math.PI/180),ty=Math.tan(degY*Math.PI/180);
+ tfApply(p=>({x:p.x+tx*(p.y-c.y),y:p.y+ty*(p.x-c.x)}));
+ tf.skewX+=degX;tf.skewY+=degY;renderTransform();syncTfBar()}
+/* flip / rotate whole image, selection, or active transform, as appropriate */
+function flipSelection(axis){
+ const flip=c=>{const n=blank(c.width,c.height),x=n.getContext('2d');
+  if(axis==='h'){x.translate(c.width,0);x.scale(-1,1)}else{x.translate(0,c.height);x.scale(1,-1)}
+  x.drawImage(c,0,0);return n};
+ sel.canvas=flip(sel.canvas);sel.orig=flip(sel.orig);showSelection();markDirty()}
+function rotateSelection(deg){
+ const rot=c=>{const swap=deg!==180,n=blank(swap?c.height:c.width,swap?c.width:c.height),x=n.getContext('2d');
+  x.translate(n.width/2,n.height/2);x.rotate(deg*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return n};
+ const cx=sel.x+sel.w/2,cy=sel.y+sel.h/2;
+ sel.canvas=rot(sel.canvas);sel.orig=rot(sel.orig);
+ sel.w=sel.canvas.width;sel.h=sel.canvas.height;sel.x=cx-sel.w/2;sel.y=cy-sel.h/2;
+ showSelection();markDirty()}
+function smartRotateFlip(kind){
+ if(tf){if(kind==='flipH')flipTransform('h');else if(kind==='flipV')flipTransform('v');
+  else rotateTransformBy(kind==='r90'?90:kind==='l90'?-90:180);return}
+ if(sel){if(kind==='flipH')flipSelection('h');else if(kind==='flipV')flipSelection('v');
+  else rotateSelection(kind==='r90'?90:kind==='l90'?-90:180);return}
+ transform(kind)}
+function transformMenuItems(){
+ const cur=tf?tf.mode:null,mark=m=>cur===m?'✓ ':'';
+ return ['#Transform',
+  [mark('free')+'⛶ Free Transform',()=>startTransform('free'),'Ctrl+T'],
+  [mark('scale')+'⤢ Scale',()=>startTransform('scale')],
+  [mark('rotate')+'⟳ Rotate',()=>startTransform('rotate')],
+  [mark('skew')+'↗ Skew',()=>startTransform('skew')],
+  [mark('distort')+'⬔ Distort',()=>startTransform('distort')],
+  [mark('perspective')+'⬓ Perspective',()=>startTransform('perspective')],
+  [mark('warp')+'〰 Warp',()=>startTransform('warp')],'-',
+  ['⟳ Rotate 90° clockwise',()=>smartRotateFlip('r90')],
+  ['⟲ Rotate 90° counter clockwise',()=>smartRotateFlip('l90')],
+  ['↔ Rotate 180°',()=>smartRotateFlip('r180')],
+  ['⇋ Flip horizontal',()=>smartRotateFlip('flipH')],
+  ['⇅ Flip vertical',()=>smartRotateFlip('flipV')],'-',
+  [(transparentSel?'☑':'☐')+' Transparent selection',()=>{transparentSel=!transparentSel;applyTransparent()}],
+  ...(tf?[['✓ Commit transform',commitTransform,'Enter'],['✕ Cancel transform',cancelTransform,'Esc']]:[])]}
+/* --- geometry: homography for quad, bicubic Catmull-Rom for warp --- */
+function homography(q){
+ const[tl,tr,br,bl]=q;
+ const dx1=tr.x-br.x,dx2=bl.x-br.x,dx3=tl.x-tr.x+br.x-bl.x;
+ const dy1=tr.y-br.y,dy2=bl.y-br.y,dy3=tl.y-tr.y+br.y-bl.y;
+ let g=0,h=0;const den=dx1*dy2-dx2*dy1;
+ if(Math.abs(dx3)>1e-9||Math.abs(dy3)>1e-9){if(Math.abs(den)<1e-12)return null;
+  g=(dx3*dy2-dx2*dy3)/den;h=(dx1*dy3-dx3*dy1)/den}
+ return{a:tr.x-tl.x+g*tr.x,b:bl.x-tl.x+h*bl.x,c:tl.x,
+        d:tr.y-tl.y+g*tr.y,e:bl.y-tl.y+h*bl.y,f:tl.y,g,h}}
+function mapQuadPoint(q,u,v){const m=homography(q);if(!m)return{x:q[0].x,y:q[0].y};
+ const w=m.g*u+m.h*v+1;return{x:(m.a*u+m.b*v+m.c)/w,y:(m.d*u+m.e*v+m.f)/w}}
+function cr(p0,p1,p2,p3,t){const t2=t*t,t3=t2*t;
+ return{x:.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),
+        y:.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3)}}
+function warpMapPoint(grid,u,v){
+ const gx=Math.min(2.9999,Math.max(0,u*3)),gy=Math.min(2.9999,Math.max(0,v*3));
+ const cx=Math.floor(gx),cy=Math.floor(gy),tx=gx-cx,ty=gy-cy;
+ const at=(r,c)=>{r=Math.max(0,Math.min(3,r));c=Math.max(0,Math.min(3,c));return grid[r][c]};
+ const rows=[];
+ for(let r=cy-1;r<=cy+2;r++){
+  const p=[at(r,cx-1),at(r,cx),at(r,cx+1),at(r,cx+2)];
+  if(cx===0)p[0]={x:2*p[1].x-p[2].x,y:2*p[1].y-p[2].y};
+  if(cx===2)p[3]={x:2*p[2].x-p[1].x,y:2*p[2].y-p[1].y};
+  rows.push(cr(p[0],p[1],p[2],p[3],tx))}
+ if(cy===0)rows[0]={x:2*rows[1].x-rows[2].x,y:2*rows[1].y-rows[2].y};
+ if(cy===2)rows[3]={x:2*rows[2].x-rows[1].x,y:2*rows[2].y-rows[1].y};
+ return cr(rows[0],rows[1],rows[2],rows[3],ty)}
+function mapTfPoint(u,v){return tf.mode==='warp'&&tf.warp?warpMapPoint(tf.warp,u,v):mapQuadPoint(tf.quad,u,v)}
+function drawTri(ctx,img,s0,s1,s2,d0,d1,d2){
+ const den=(s1.y-s2.y)*(s0.x-s2.x)+(s2.x-s1.x)*(s0.y-s2.y);
+ if(Math.abs(den)<1e-9)return;
+ const cx=(d0.x+d1.x+d2.x)/3,cy=(d0.y+d1.y+d2.y)/3,ex=0.7;
+ const e=p=>{const dx=p.x-cx,dy=p.y-cy,l=Math.hypot(dx,dy)||1;return{x:p.x+dx/l*ex,y:p.y+dy/l*ex}};
+ d0=e(d0);d1=e(d1);d2=e(d2);
+ const a=((d0.x-d2.x)*(s1.y-s2.y)-(d1.x-d2.x)*(s0.y-s2.y))/den;
+ const b=((d0.y-d2.y)*(s1.y-s2.y)-(d1.y-d2.y)*(s0.y-s2.y))/den;
+ const c=(-(d0.x-d2.x)*(s1.x-s2.x)+(d1.x-d2.x)*(s0.x-s2.x))/den;
+ const d=(-(d0.y-d2.y)*(s1.x-s2.x)+(d1.y-d2.y)*(s0.x-s2.x))/den;
+ ctx.save();ctx.beginPath();ctx.moveTo(d0.x,d0.y);ctx.lineTo(d1.x,d1.y);ctx.lineTo(d2.x,d2.y);ctx.closePath();ctx.clip();
+ ctx.transform(a,b,c,d,d2.x-a*s2.x-c*s2.y,d2.y-b*s2.x-d*s2.y);
+ ctx.drawImage(img,0,0);ctx.restore()}
+function renderMesh(ctx,src,ox,oy){
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const warp=tf.mode==='warp'&&tf.warp;
+ const nx=warp?36:Math.max(10,Math.min(40,Math.round(src.width/14)));
+ const ny=warp?36:Math.max(10,Math.min(40,Math.round(src.height/14)));
+ const pts=[];
+ for(let j=0;j<=ny;j++){pts.push([]);for(let i=0;i<=nx;i++){
+  const p=mapTfPoint(i/nx,j/ny);pts[j].push({x:p.x-ox,y:p.y-oy})}}
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const sx0=i/nx*src.width,sx1=(i+1)/nx*src.width,sy0=j/ny*src.height,sy1=(j+1)/ny*src.height;
+  const s00={x:sx0,y:sy0},s10={x:sx1,y:sy0},s01={x:sx0,y:sy1},s11={x:sx1,y:sy1};
+  drawTri(ctx,src,s00,s10,s11,pts[j][i],pts[j][i+1],pts[j+1][i+1]);
+  drawTri(ctx,src,s00,s11,s01,pts[j][i],pts[j+1][i+1],pts[j+1][i])}}
+/* --- overlay UI --- */
+function buildTfHandles(){
+ tfOverlay.innerHTML='<svg><polygon class="tfPoly"></polygon><path class="tfGrid"></path><line class="tfLine"></line><circle class="tfLine" r="3" fill="none"></circle></svg>';
+ const add=(id,cls,cursor)=>{const d=el(`<div class="tfh ${cls||''}" data-h="${id}"></div>`);
+  if(cursor)d.style.cursor=cursor;tfOverlay.appendChild(d);return d};
+ if(tf.mode==='warp'){for(let r=0;r<4;r++)for(let c=0;c<4;c++)add(`w${r}_${c}`,'warpPt','move');add('rot','rot')}
+ else{
+  const curs=['nwse-resize','nesw-resize','nwse-resize','nesw-resize'];
+  for(let i=0;i<4;i++)add('c'+i,'',tf.mode==='rotate'?'grab':curs[i]);
+  if(tf.mode!=='rotate')for(let i=0;i<4;i++)add('e'+i,'',i%2?'ew-resize':'ns-resize');
+  if(tf.mode==='free'||tf.mode==='rotate')add('rot','rot')}}
+function tfHandlePos(){
+ const pos={},q=tf.quad;
+ if(tf.mode==='warp'&&tf.warp){for(let r=0;r<4;r++)for(let c=0;c<4;c++)pos[`w${r}_${c}`]=tf.warp[r][c]}
+ else{for(let i=0;i<4;i++){pos['c'+i]=q[i];const n=q[(i+1)%4];pos['e'+i]={x:(q[i].x+n.x)/2,y:(q[i].y+n.y)/2}}}
+ const topMid=tf.mode==='warp'&&tf.warp?tf.warp[0][1]:pos.e0;
+ const topDir=tf.mode==='warp'&&tf.warp?{x:tf.warp[0][3].x-tf.warp[0][0].x,y:tf.warp[0][3].y-tf.warp[0][0].y}
+                                     :{x:q[1].x-q[0].x,y:q[1].y-q[0].y};
+ const l=Math.hypot(topDir.x,topDir.y)||1,n={x:topDir.y/l,y:-topDir.x/l};
+ const cen=tfCentroid();
+ if((topMid.x-cen.x)*n.x+(topMid.y-cen.y)*n.y<0){n.x*=-1;n.y*=-1}
+ pos.rot={x:topMid.x+n.x*30/zoom,y:topMid.y+n.y*30/zoom};
+ pos._topMid=topMid;return pos}
+function renderTransform(){
+ if(!tf)return;
+ const bb=tfBBox(),ox=Math.floor(bb.x)-2,oy=Math.floor(bb.y)-2;
+ const w=Math.max(1,Math.ceil(bb.x+bb.w)-ox+2),h=Math.max(1,Math.ceil(bb.y+bb.h)-oy+2);
+ if(tfCanvas.width!==w||tfCanvas.height!==h){tfCanvas.width=w;tfCanvas.height=h}
+ const ctx=tfCanvas.getContext('2d');ctx.clearRect(0,0,w,h);
+ renderMesh(ctx,tf.src,ox,oy);
+ tfCanvas.style.display='block';
+ tfCanvas.style.left=ox*zoom+'px';tfCanvas.style.top=oy*zoom+'px';
+ tfCanvas.style.width=w*zoom+'px';tfCanvas.style.height=h*zoom+'px';
+ tfOverlay.style.display='block';
+ const svg=tfOverlay.querySelector('svg');
+ svg.setAttribute('viewBox',`0 0 ${doc.width*zoom} ${doc.height*zoom}`);
+ const S=p=>`${p.x*zoom},${p.y*zoom}`;
+ const outline=tf.mode==='warp'&&tf.warp
+  ?[...tf.warp[0],tf.warp[1][3],tf.warp[2][3],...[...tf.warp[3]].reverse(),tf.warp[2][0],tf.warp[1][0]]
+  :tf.quad;
+ svg.querySelector('.tfPoly').setAttribute('points',outline.map(S).join(' '));
+ let grid='';
+ if(tf.mode==='warp'&&tf.warp){
+  for(let r=0;r<4;r++)grid+='M'+tf.warp[r].map(p=>`${p.x*zoom} ${p.y*zoom}`).join(' L');
+  for(let c=0;c<4;c++)grid+='M'+tf.warp.map(row=>`${row[c].x*zoom} ${row[c].y*zoom}`).join(' L')}
+ svg.querySelector('.tfGrid').setAttribute('d',grid);
+ const hp=tfHandlePos(),cen=tfCentroid();
+ const line=svg.querySelector('line'),circ=svg.querySelector('circle');
+ if(hp.rot&&(tf.mode==='free'||tf.mode==='rotate'||tf.mode==='warp')){
+  line.style.display='';line.setAttribute('x1',hp._topMid.x*zoom);line.setAttribute('y1',hp._topMid.y*zoom);
+  line.setAttribute('x2',hp.rot.x*zoom);line.setAttribute('y2',hp.rot.y*zoom)}
+ else line.style.display='none';
+ circ.setAttribute('cx',cen.x*zoom);circ.setAttribute('cy',cen.y*zoom);
+ $$('#tfOverlay .tfh').forEach(d=>{const p=hp[d.dataset.h];if(!p)return;
+  d.style.left=p.x*zoom+'px';d.style.top=p.y*zoom+'px'})}
+/* --- numeric options bar --- */
+function syncTfBar(){
+ if(!tf)return;$('#tfModeLabel').textContent=TF_LABELS[tf.mode];
+ const bb=tfBBox();
+ const set=(id,v)=>{const i=$(id);if(document.activeElement!==i)i.value=Math.round(v*10)/10};
+ set('#tfX',bb.x);set('#tfY',bb.y);set('#tfW',bb.w);set('#tfH',bb.h);
+ set('#tfRot',tf.rot);set('#tfSkewX',tf.skewX);set('#tfSkewY',tf.skewY)}
+function applyTfNumeric(field,val){
+ if(!tf||isNaN(val))return;const bb=tfBBox(),cen=tfCentroid();
+ if(field==='x')tfApply(p=>({x:p.x+val-bb.x,y:p.y}));
+ else if(field==='y')tfApply(p=>({x:p.x,y:p.y+val-bb.y}));
+ else if(field==='w'&&bb.w>0&&val>0){const f=val/bb.w;tfApply(p=>({x:bb.x+(p.x-bb.x)*f,y:p.y}))}
+ else if(field==='h'&&bb.h>0&&val>0){const f=val/bb.h;tfApply(p=>({x:p.x,y:bb.y+(p.y-bb.y)*f}))}
+ else if(field==='rot'){const d=val-tf.rot,a=d*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+  tfApply(p=>{const dx=p.x-cen.x,dy=p.y-cen.y;return{x:cen.x+dx*cos-dy*sin,y:cen.y+dx*sin+dy*cos}});tf.rot=val}
+ else if(field==='skewX'){const t=Math.tan((val-tf.skewX)*Math.PI/180);
+  tfApply(p=>({x:p.x+t*(p.y-cen.y),y:p.y}));tf.skewX=val}
+ else if(field==='skewY'){const t=Math.tan((val-tf.skewY)*Math.PI/180);
+  tfApply(p=>({x:p.x,y:p.y+t*(p.x-cen.x)}));tf.skewY=val}
+ if(tf.mode==='warp')tfSyncQuadFromWarp();
+ renderTransform();syncTfBar()}
+[['#tfX','x'],['#tfY','y'],['#tfW','w'],['#tfH','h'],['#tfRot','rot'],['#tfSkewX','skewX'],['#tfSkewY','skewY']]
+ .forEach(([id,f])=>{$(id).addEventListener('change',e=>applyTfNumeric(f,parseFloat(e.target.value)))});
+$('#tfCommit').onclick=()=>commitTransform();
+$('#tfCancel').onclick=()=>cancelTransform();
+$('#tfFlipH').onclick=()=>flipTransform('h');
+$('#tfFlipV').onclick=()=>flipTransform('v');
+/* --- transform dragging --- */
+let tfDrag=null;
+function basisComps(va,vb,p){const den=va.x*vb.y-vb.x*va.y;
+ if(Math.abs(den)<1e-9)return[0,0];
+ return[(p.x*vb.y-vb.x*p.y)/den,(va.x*p.y-p.x*va.y)/den]}
+tfOverlay.addEventListener('pointerdown',e=>{
+ if(!tf)return;
+ if(e.button===2){e.preventDefault();showMenuAt(e.clientX,e.clientY,transformMenuItems());return}
+ const h=e.target.dataset&&e.target.dataset.h;
+ const isPoly=e.target.classList&&e.target.classList.contains('tfPoly');
+ if(!h&&!isPoly)return;
+ e.preventDefault();e.stopPropagation();
+ const p=pos(e),cen=tfCentroid();
+ tfDrag={h:h||'move',start:p,quad:tf.quad.map(q=>({...q})),
+  warp:tf.warp?tf.warp.map(r=>r.map(q=>({...q}))):null,
+  cen,ang:Math.atan2(p.y-cen.y,p.x-cen.x),rot0:tf.rot,skewX0:tf.skewX,skewY0:tf.skewY};
+ try{tfOverlay.setPointerCapture(e.pointerId)}catch(err){}});
+tfOverlay.addEventListener('pointermove',e=>{
+ if(!tf||!tfDrag)return;
+ const p=pos(e),d=tfDrag,mode=tf.mode;
+ const restore=()=>{tf.quad=d.quad.map(q=>({...q}));
+  tf.warp=d.warp?d.warp.map(r=>r.map(q=>({...q}))):null;
+  tf.rot=d.rot0;tf.skewX=d.skewX0;tf.skewY=d.skewY0};
+ restore();
+ const q=d.quad,va={x:q[1].x-q[0].x,y:q[1].y-q[0].y},vb={x:q[3].x-q[0].x,y:q[3].y-q[0].y};
+ const la=Math.hypot(va.x,va.y)||1,lb=Math.hypot(vb.x,vb.y)||1;
+ const u={x:va.x/la,y:va.y/la},v={x:vb.x/lb,y:vb.y/lb};
+ const delta={x:p.x-d.start.x,y:p.y-d.start.y};
+ const scaleBasis=(alpha,beta,fixed)=>{
+  const fc=basisComps(va,vb,{x:fixed.x-q[0].x,y:fixed.y-q[0].y});
+  tfApply(pt=>{const c=basisComps(va,vb,{x:pt.x-q[0].x,y:pt.y-q[0].y});
+   const da=(c[0]-fc[0])*alpha,db=(c[1]-fc[1])*beta;
+   return{x:fixed.x+da*va.x+db*vb.x,y:fixed.y+da*va.y+db*vb.y}})};
+ if(d.h==='move'){
+  let dx=delta.x,dy=delta.y;
+  if(e.shiftKey){if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0}
+  tfApply(pt=>({x:pt.x+dx,y:pt.y+dy}))}
+ else if(d.h==='rot'||mode==='rotate'){
+  let deg=(Math.atan2(p.y-d.cen.y,p.x-d.cen.x)-d.ang)*180/Math.PI;
+  if(e.shiftKey)deg=Math.round((d.rot0+deg)/15)*15-d.rot0;
+  const a=deg*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+  tfApply(pt=>{const dx=pt.x-d.cen.x,dy=pt.y-d.cen.y;
+   return{x:d.cen.x+dx*cos-dy*sin,y:d.cen.y+dx*sin+dy*cos}});
+  tf.rot=d.rot0+deg}
+ else if(d.h.startsWith('w')){
+  const[,r,c]=d.h.match(/w(\d)_(\d)/).map(Number);
+  tf.warp[r][c]={x:d.warp[r][c].x+delta.x,y:d.warp[r][c].y+delta.y};
+  tfSyncQuadFromWarp()}
+ else if(d.h.startsWith('c')){
+  const i=+d.h[1];
+  if(mode==='distort'){tf.quad[i]={x:p.x,y:p.y}}
+  else if(mode==='perspective'){
+   const du=delta.x*u.x+delta.y*u.y,dv=delta.x*v.x+delta.y*v.y;
+   const comb=(su,sv)=>({x:su*du*u.x+sv*dv*v.x,y:su*du*u.y+sv*dv*v.y});
+   const a=(i+1)%4,b=(i+3)%4;
+   const aHoriz=(i===0||i===2)?a===1||a===3:false;
+   // adjacent along horizontal edge mirrors u, along vertical mirrors v
+   const horizIdx=(i===0)?1:(i===1)?0:(i===2)?3:2;
+   const vertIdx=(i===0)?3:(i===1)?2:(i===2)?1:0;
+   const dh=comb(-1,1),dvv=comb(1,-1);
+   tf.quad[i]={x:q[i].x+delta.x,y:q[i].y+delta.y};
+   tf.quad[horizIdx]={x:q[horizIdx].x+dh.x,y:q[horizIdx].y+dh.y};
+   tf.quad[vertIdx]={x:q[vertIdx].x+dvv.x,y:q[vertIdx].y+dvv.y}}
+  else if(mode==='skew'){
+   const du=delta.x*u.x+delta.y*u.y,dv=delta.x*v.x+delta.y*v.y;
+   const hPair=(i<2)?[0,1]:[3,2],vPair=(i===0||i===3)?[0,3]:[1,2];
+   hPair.forEach(j=>{tf.quad[j]={x:tf.quad[j].x+u.x*du,y:tf.quad[j].y+u.y*du}});
+   vPair.forEach(j=>{tf.quad[j]={x:tf.quad[j].x+v.x*dv,y:tf.quad[j].y+v.y*dv}});
+   tf.skewX=d.skewX0+Math.atan2(du,lb)*180/Math.PI*(i<2?1:-1);
+   tf.skewY=d.skewY0+Math.atan2(dv,la)*180/Math.PI*(i===0||i===3?1:-1)}
+  else{ // free / scale corner: scale both axes, opposite corner (or centre with Alt) fixed
+   const opp=q[(i+2)%4],fixed=e.altKey?d.cen:opp;
+   const pc=basisComps(va,vb,{x:p.x-q[0].x,y:p.y-q[0].y});
+   const fc=basisComps(va,vb,{x:fixed.x-q[0].x,y:fixed.y-q[0].y});
+   const cc=basisComps(va,vb,{x:q[i].x-q[0].x,y:q[i].y-q[0].y});
+   let alpha=(pc[0]-fc[0])/((cc[0]-fc[0])||1),beta=(pc[1]-fc[1])/((cc[1]-fc[1])||1);
+   if(e.shiftKey){const f=(Math.abs(alpha)+Math.abs(beta))/2;
+    alpha=Math.sign(alpha||1)*f;beta=Math.sign(beta||1)*f}
+   scaleBasis(alpha,beta,fixed)}}
+ else if(d.h.startsWith('e')){
+  const i=+d.h[1];
+  if(mode==='skew'){
+   const du=delta.x*u.x+delta.y*u.y,dv=delta.x*v.x+delta.y*v.y;
+   if(i===0){[0,1].forEach(j=>tf.quad[j]={x:q[j].x+u.x*du,y:q[j].y+u.y*du});
+    tf.skewX=d.skewX0+Math.atan2(du,lb)*180/Math.PI}
+   if(i===2){[3,2].forEach(j=>tf.quad[j]={x:q[j].x+u.x*du,y:q[j].y+u.y*du});
+    tf.skewX=d.skewX0-Math.atan2(du,lb)*180/Math.PI}
+   if(i===3){[0,3].forEach(j=>tf.quad[j]={x:q[j].x+v.x*dv,y:q[j].y+v.y*dv});
+    tf.skewY=d.skewY0+Math.atan2(dv,la)*180/Math.PI}
+   if(i===1){[1,2].forEach(j=>tf.quad[j]={x:q[j].x+v.x*dv,y:q[j].y+v.y*dv});
+    tf.skewY=d.skewY0-Math.atan2(dv,la)*180/Math.PI}}
+  else{ // free/scale/distort/perspective edge: scale one axis
+   const mids=[0,1,2,3].map(j=>{const n=q[(j+1)%4];return{x:(q[j].x+n.x)/2,y:(q[j].y+n.y)/2}});
+   const fixed=e.altKey?d.cen:mids[(i+2)%4];
+   const pc=basisComps(va,vb,{x:p.x-q[0].x,y:p.y-q[0].y});
+   const fc=basisComps(va,vb,{x:fixed.x-q[0].x,y:fixed.y-q[0].y});
+   const mc=basisComps(va,vb,{x:mids[i].x-q[0].x,y:mids[i].y-q[0].y});
+   let alpha=1,beta=1;
+   if(i===0||i===2)beta=(pc[1]-fc[1])/((mc[1]-fc[1])||1);
+   else alpha=(pc[0]-fc[0])/((mc[0]-fc[0])||1);
+   if(e.shiftKey){const f=i===0||i===2?beta:alpha;alpha=f;beta=f}
+   scaleBasis(alpha,beta,fixed)}}
+ if(tf.mode==='warp')tfSyncQuadFromWarp();
+ renderTransform();syncTfBar();
+ const bb=tfBBox();updateStatus(p,{w:bb.w,h:bb.h})});
+tfOverlay.addEventListener('pointerup',()=>{tfDrag=null;markDirty()});
+tfOverlay.addEventListener('dblclick',e=>{if(tf){e.preventDefault();commitTransform()}});
+tfOverlay.addEventListener('contextmenu',e=>{e.preventDefault();
+ if(tf)showMenuAt(e.clientX,e.clientY,transformMenuItems())});
 /* ---------- text ---------- */
 let textAt=null;const textBox=$('#textBox');
 function startText(p){commitText();textAt=p;textBox.value='';textBox.style.display='block';
@@ -406,7 +785,8 @@ function commitText(){if(!textAt)return;const v=textBox.value;textBox.style.disp
  textAt=null;if(curTab==='home')renderRibbon()}
 /* ---------- pointer ---------- */
 let dragSel=null,dragHandle=null,freePts=null;
-wrap.addEventListener('contextmenu',e=>e.preventDefault());
+wrap.addEventListener('contextmenu',e=>{e.preventDefault();
+ if(sel||tf)showMenuAt(e.clientX,e.clientY,transformMenuItems())});
 doc.addEventListener('pointerdown',e=>{
  hideMenus();btn=e.button;const p=pos(e);start=p;last=p;drawing=true;doc.setPointerCapture(e.pointerId);
  if(sel){commitSelection()}
@@ -468,7 +848,7 @@ doc.addEventListener('dblclick',()=>{
  if(polyPts&&polyPts.length>2){polyPts.closed=true;paintShape(dctx,'polygon',0,0,0,0,polyPts);cancelShape();markDirty()}});
 /* selection drag + resize handles: texture moves with box */
 selBox.addEventListener('pointerdown',e=>{
- e.stopPropagation();const h=e.target.dataset&&e.target.dataset.sh;
+ e.stopPropagation();if(e.button===2){showMenuAt(e.clientX,e.clientY,transformMenuItems());return}const h=e.target.dataset&&e.target.dataset.sh;
  dragHandle=h||'move';dragSel={mx:e.clientX,my:e.clientY,x:sel.x,y:sel.y,w:sel.w,h:sel.h};
  selBox.setPointerCapture(e.pointerId)});
 selBox.addEventListener('pointermove',e=>{
@@ -528,6 +908,8 @@ $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;$('#saveBtnT').onclick=()=
 /* keyboard */
 document.addEventListener('keydown',e=>{
  const typing=/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName);
+ if(tf&&e.key==='Enter'){e.preventDefault();commitTransform();return}
+ if(tf&&e.key==='Escape'){e.preventDefault();cancelTransform();return}
  if(e.key==='Escape'){hideMenus();cancelShape();closeDlg();return}
  if(typing)return;
  const k=e.key.toLowerCase();
@@ -539,6 +921,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='n'){e.preventDefault();newDoc()}
   else if(k==='p'){e.preventDefault();printDoc()}
   else if(k==='a'){e.preventDefault();selectAll()}
+  else if(k==='t'){e.preventDefault();startTransform('free')}
   else if(k==='c'){copySelection()}
   else if(k==='x'){cutSelection()}
   else if(k==='v'){/* paste event handles */}
@@ -570,8 +953,100 @@ if(location.search.includes('selftest')){
  const before=dctx.getImageData(210,175,1,1).data;
  commitSelection();
  const moved=dctx.getImageData(350,170,1,1).data;
- const pass=before[0]>240&&moved[0]>180&&moved[1]<90;
- document.title=pass?'SELFTEST PASS':'SELFTEST FAIL';
+ let pass=before[0]>240&&moved[0]>180&&moved[1]<90;
+ /* Photoshop-style transform pixel checks: quadrant pattern warped by
+    skew / perspective / distort / warp / free-rotate, sampled at mapped centres */
+ const results={};
+ const pattern=()=>{dctx.fillStyle='#ffffff';dctx.fillRect(0,0,doc.width,doc.height);
+  dctx.fillStyle='#ed1c24';dctx.fillRect(200,150,120,80);
+  dctx.fillStyle='#22b14c';dctx.fillRect(320,150,120,80);
+  dctx.fillStyle='#3f48cc';dctx.fillRect(200,230,120,80);
+  dctx.fillStyle='#fff200';dctx.fillRect(320,230,120,80)};
+ const sample=(x,y)=>{const d=dctx.getImageData(Math.round(x),Math.round(y),1,1).data;return[d[0],d[1],d[2]]};
+ const near=(c,t,tol)=>Math.hypot(c[0]-t[0],c[1]-t[1],c[2]-t[2])<(tol||110);
+ const QUAD=[[237,28,36],[34,177,76],[63,72,204],[255,242,0]];
+ const centres=[[260,190],[380,190],[260,270],[380,270]];
+ const checkMapped=(name,mapFn,tol)=>{
+  const pts=[[.25,.25],[.75,.25],[.25,.75],[.75,.75]].map(([u,v])=>mapFn(u,v));
+  commitTransform();commitSelection();
+  results[name]=pts.every((pt,i)=>near(sample(pt.x,pt.y),QUAD[i],tol));
+  return results[name]};
+ // skew 30 degrees horizontal
+ pattern();makeSelection(200,150,240,160);startTransform('skew');
+ shearTransform(30,0);
+ {const t=Math.tan(30*Math.PI/180);
+  results.skew=centres.every((c,i)=>{const x=c[0]+t*(c[1]-230);
+   return true})&&checkMapped('skew', (u,v)=>({x:200+u*240+t*((150+v*160)-230),y:150+v*160}));}
+ // perspective trapezoid
+ pattern();makeSelection(200,150,240,160);startTransform('perspective');
+ tf.quad=[{x:280,y:110},{x:520,y:170},{x:470,y:380},{x:170,y:330}];renderTransform();
+ checkMapped('perspective',(u,v)=>mapQuadPoint(tf.quad,u,v));
+ // distort free corners
+ pattern();makeSelection(200,150,240,160);startTransform('distort');
+ tf.quad=[{x:240,y:90},{x:560,y:210},{x:430,y:420},{x:150,y:300}];renderTransform();
+ checkMapped('distort',(u,v)=>mapQuadPoint(tf.quad,u,v));
+ // warp mesh interior points dragged
+ pattern();makeSelection(200,150,240,160);startTransform('warp');
+ tf.warp[1][1].x+=42;tf.warp[1][1].y+=30;tf.warp[2][2].x-=34;tf.warp[2][2].y-=22;
+ tf.warp[0][1].y-=26;tf.warp[3][2].y+=24;tfSyncQuadFromWarp();renderTransform();
+ checkMapped('warp',(u,v)=>warpMapPoint(tf.warp,u,v),130);
+ // free transform rotate 30 + scale, then flip horizontal in a second pass
+ pattern();makeSelection(200,150,240,160);startTransform('free');
+ rotateTransformBy(30);
+ {const q=tf.quad.map(p=>({...p}));checkMapped('freeRotate',(u,v)=>mapQuadPoint(q,u,v));}
+ pattern();makeSelection(200,150,240,160);startTransform('free');
+ flipTransform('h');
+ {const q=tf.quad.map(p=>({...p}));checkMapped('flip',(u,v)=>mapQuadPoint(q,u,v));
+  results.flipSamples=[[380,190],[260,190],[380,270],[260,270]].map(([x,y])=>sample(x,y));}
+ // cancel restores original selection untouched
+ pattern();makeSelection(200,150,240,160);startTransform('distort');
+ tf.quad[0]={x:120,y:80};renderTransform();cancelTransform();
+ results.cancel=!!sel&&sel.x===200&&sel.y===150&&sel.w===240&&sel.h===160;
+ commitSelection();
+ results.cancel=results.cancel&&near(sample(260,190),QUAD[0]);
+ /* simulated handle drags through the real pointer handlers */
+ const dragHandle=(id,dx,dy)=>{
+  const h=document.querySelector(`#tfOverlay [data-h="${id}"]`);
+  const r=h.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const ev=(t,x,y)=>new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,button:0,pointerId:7});
+  h.dispatchEvent(ev('pointerdown',cx,cy));
+  tfOverlay.dispatchEvent(ev('pointermove',cx+dx,cy+dy));
+  tfOverlay.dispatchEvent(ev('pointerup',cx+dx,cy+dy))};
+ pattern();makeSelection(200,150,240,160);startTransform('free');
+ dragHandle('c2',60,40);
+ results.dragFree=Math.abs(tf.quad[2].x-500)<3&&Math.abs(tf.quad[2].y-350)<3;cancelTransform();commitSelection();
+ pattern();makeSelection(200,150,240,160);startTransform('skew');
+ dragHandle('e0',50,0);
+ results.dragSkew=Math.abs(tf.quad[0].x-250)<3&&Math.abs(tf.quad[1].x-490)<3&&Math.abs(tf.quad[3].x-200)<3;
+ cancelTransform();commitSelection();
+ pattern();makeSelection(200,150,240,160);startTransform('perspective');
+ dragHandle('c0',40,0);
+ results.dragPerspective=Math.abs(tf.quad[0].x-240)<3&&Math.abs(tf.quad[1].x-400)<3;
+ cancelTransform();commitSelection();
+ pattern();makeSelection(200,150,240,160);startTransform('warp');
+ {const before={...tf.warp[1][1]};dragHandle('w1_1',30,20);
+  results.dragWarp=Math.abs(tf.warp[1][1].x-before.x-30)<3&&Math.abs(tf.warp[1][1].y-before.y-20)<3}
+ cancelTransform();commitSelection();
+ pattern();makeSelection(200,150,240,160);startTransform('free');
+ {const cen=tfCentroid(),dr=doc.getBoundingClientRect();
+  const h=document.querySelector('#tfOverlay [data-h="rot"]'),r=h.getBoundingClientRect();
+  const sx=r.left+r.width/2,sy=r.top+r.height/2;
+  const vx=sx-(dr.left+cen.x*zoom),vy=sy-(dr.top+cen.y*zoom);
+  const a=30*Math.PI/180,tx=dr.left+cen.x*zoom+vx*Math.cos(a)-vy*Math.sin(a),
+        ty=dr.top+cen.y*zoom+vx*Math.sin(a)+vy*Math.cos(a);
+  const ev=(t,x,y)=>new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,button:0,pointerId:7});
+  h.dispatchEvent(ev('pointerdown',sx,sy));
+  tfOverlay.dispatchEvent(ev('pointermove',tx,ty));
+  tfOverlay.dispatchEvent(ev('pointerup',tx,ty));
+  results.dragRotate=Math.abs(tf.rot-30)<2}
+ cancelTransform();commitSelection();
+ pass=pass&&Object.entries(results).filter(([k])=>k!=='flipSamples').every(([,v])=>v===true);
+ window.__tfResults=results;
+ /* final demo scene left in Perspective transform for screenshot */
+ pattern();makeSelection(200,150,240,160);startTransform('perspective');
+ tf.quad=[{x:290,y:105},{x:545,y:175},{x:480,y:395},{x:175,y:335}];
+ renderTransform();syncTfBar();
+ document.title=(pass?'SELFTEST PASS':'SELFTEST FAIL')+' '+JSON.stringify(results);
  const tag=document.createElement('div');tag.id='selftestResult';tag.textContent=document.title;
  tag.style.cssText='position:fixed;left:8px;bottom:36px;background:#000;color:#0f0;padding:6px 12px;z-index:99;font:bold 16px monospace';
  document.body.appendChild(tag);
