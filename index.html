@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Paint</title>
+<title>Paint Premium</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232b579a'/%3E%3Cpath d='M8 24c6-1 14-9 15-15l-3-3C14 7 9 15 8 24z' fill='%23ffd966'/%3E%3Ccircle cx='10' cy='22' r='3' fill='%23e81123'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -1052,4 +1052,386 @@ if(location.search.includes('selftest')){
  document.body.appendChild(tag);
 }
 </script>
+<!-- ===== PAINT PREMIUM LAYER ===== -->
+<style id="premiumCss">
+:root{--acc:#7c5cff;--acc2:#00c2ff;--gold:#f5c451}
+body{font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;transition:background .35s,color .35s}
+body[data-theme="dark"]{--ribbon:rgba(28,30,44,.92);--border:rgba(255,255,255,.10);--hover:rgba(124,92,255,.18);--active:rgba(124,92,255,.38);--text:#eef0ff;--blue:#7c5cff;background:#10121e;color:var(--text)}
+body[data-theme="light"]{--ribbon:rgba(255,255,255,.88);--border:rgba(30,30,60,.12);--hover:#eef0ff;--active:#dcd4ff;--text:#1c1e33;--blue:#6a4dff;background:#e8eaf4;color:var(--text)}
+#titlebar{backdrop-filter:blur(14px);padding:7px 14px;gap:10px}
+body[data-theme="dark"] #titlebar,body[data-theme="dark"] #tabs{background:rgba(18,20,34,.94)}
+body[data-theme="light"] #titlebar,body[data-theme="light"] #tabs{background:rgba(255,255,255,.92)}
+#docTitle{font-size:14px;letter-spacing:.2px}
+.premBadge{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;font-size:10px;font-weight:700;letter-spacing:1.4px;padding:3px 9px;border-radius:99px;text-transform:uppercase}
+#tabs{padding:2px 10px 0;gap:4px}
+#tabs button{border-radius:10px 10px 0 0;padding:7px 20px;font-weight:600;transition:all .2s}
+#fileTab{background:linear-gradient(135deg,var(--acc),#4a2fd6)!important;border-radius:10px 10px 0 0}
+#ribbon{backdrop-filter:blur(14px);min-height:104px;padding:8px 10px 4px;scrollbar-width:thin}
+.group{border-right:1px solid var(--border);padding:0 10px}
+.group .cap{text-transform:uppercase;letter-spacing:1.1px;font-size:10px;opacity:.65;color:inherit}
+button{border-radius:9px;transition:background .15s,transform .12s,box-shadow .15s}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translateY(0) scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.big .g{filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+#palette button{border-radius:6px;border-color:rgba(128,128,160,.4)}
+#col1box,#col2box{border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.85)}
+#mainRow{display:flex;flex:1;min-height:0}
+#work{flex:1;background:radial-gradient(900px 600px at 30% 20%,rgba(124,92,255,.20),transparent 60%),radial-gradient(800px 500px at 85% 90%,rgba(0,194,255,.14),transparent 60%),repeating-conic-gradient(rgba(128,128,160,.10) 0% 25%,transparent 0% 50%) 0 0/22px 22px}
+body[data-theme="light"] #work{background:radial-gradient(900px 600px at 30% 20%,rgba(124,92,255,.14),transparent 60%),repeating-conic-gradient(rgba(90,90,140,.08) 0% 25%,transparent 0% 50%) 0 0/22px 22px}
+#canvasWrap{border-radius:6px;box-shadow:0 24px 70px rgba(0,0,0,.5),0 4px 18px rgba(0,0,0,.35)}
+#status{backdrop-filter:blur(12px);padding:6px 14px;display:flex;align-items:center;gap:10px}
+body[data-theme="dark"] #status{background:rgba(18,20,34,.94);color:#cfd3ff}
+body[data-theme="light"] #status{background:rgba(255,255,255,.92)}
+#tfBar{backdrop-filter:blur(12px);border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+body[data-theme="dark"] #tfBar{background:rgba(30,32,52,.96);color:#eef0ff}
+.menu{border-radius:14px!important;box-shadow:0 22px 60px rgba(0,0,0,.45)!important;backdrop-filter:blur(16px);padding:6px!important;animation:pop .16s ease}
+body[data-theme="dark"] .menu{background:rgba(28,30,48,.97)!important;color:#eef0ff;border:1px solid rgba(255,255,255,.12)!important}
+@keyframes pop{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+.dlg .box{border-radius:18px!important;box-shadow:0 30px 80px rgba(0,0,0,.5)!important;animation:pop .18s ease}
+body[data-theme="dark"] .dlg .box{background:#22243c!important;color:#eef0ff}
+input[type=range]{accent-color:var(--acc)}
+select,input[type=number]{border-radius:8px;padding:3px 6px;border:1px solid var(--border);background:transparent;color:inherit}
+body[data-theme="dark"] select option{color:#111}
+body[data-theme="dark"] input[type=number],body[data-theme="dark"] #tfBar input{background:#17192b;color:#eef0ff;border:1px solid rgba(255,255,255,.18)}
+#dock{width:302px;flex:none;display:flex;flex-direction:column;backdrop-filter:blur(16px);border-left:1px solid var(--border);overflow:hidden;transition:margin .3s ease}
+body[data-theme="dark"] #dock{background:rgba(20,22,38,.94)}
+body[data-theme="light"] #dock{background:rgba(255,255,255,.9)}
+#dock.hidden{margin-right:-302px}
+#dockTabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px 10px 6px}
+#dockTabs button{padding:6px 10px;font-size:12px;font-weight:600;border-radius:99px}
+#dockTabs button.on{background:linear-gradient(135deg,var(--acc),#4a2fd6);color:#fff;border-color:transparent}
+#dockBody{flex:1;overflow-y:auto;padding:8px 14px 18px;scrollbar-width:thin}
+.dockPane{display:none;animation:pop .2s ease}.dockPane.on{display:block}
+.dockPane h4{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;opacity:.65;margin:14px 0 8px}
+.dockPane h4:first-child{margin-top:2px}
+.prow{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:12.5px}
+.prow label{flex:0 0 92px;opacity:.85}
+.prow input[type=range]{flex:1}.prow .val{flex:0 0 42px;text-align:right;font-variant-numeric:tabular-nums}
+.chipGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.chip{padding:9px 8px;border:1px solid var(--border);border-radius:12px;text-align:left;font-size:12.5px;font-weight:600}
+.chip small{display:block;font-weight:400;opacity:.65;margin-top:2px}
+.swatchRow{display:flex;gap:6px;flex-wrap:wrap}
+.swatchRow button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(128,128,160,.45);padding:0}
+.gradBtn{height:38px;border-radius:12px;border:1px solid var(--border);width:100%;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.layerRow,.histRow,.recentRow{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--border);border-radius:12px;margin:6px 0;font-size:12.5px}
+.layerRow.on{border-color:var(--acc);background:var(--hover)}
+.layerRow img,.recentRow img{width:44px;height:30px;object-fit:cover;border-radius:6px;background:#fff;flex:none}
+.layerRow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconBtn{padding:4px 8px;font-size:14px}
+.histRow{opacity:.85}.histRow b{color:var(--acc2)}
+#autosaveNote{font-size:11px;opacity:.7}
+#recoverBar{display:none;align-items:center;gap:10px;padding:8px 16px;background:linear-gradient(90deg,#3a2a00,#57400a);color:#ffe9b0;font-size:13px}
+#recoverBar button{background:#f5c451;color:#231a00;font-weight:700;padding:5px 14px;border-radius:99px}
+.premBtn{padding:6px 13px;font-weight:600;border:1px solid var(--border)}
+@media(max-width:860px){
+ #dock{position:fixed;left:0;right:0;bottom:0;width:auto;height:46dvh;z-index:60;border-left:none;border-top:1px solid var(--border);border-radius:20px 20px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);transition:transform .3s ease}
+ #dock.hidden{margin-right:0;transform:translateY(105%)}
+ .premBadge{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div id="recoverBar" role="alert"><span>💾 Autosaved work found from your last session.</span><button id="recoverYes">Restore it</button><button id="recoverNo" style="background:transparent;color:#ffe9b0;border:1px solid #ffe9b0">Discard</button></div>
+<aside id="dock" aria-label="Premium panels">
+ <div id="dockTabs" role="tablist"></div>
+ <div id="dockBody"></div>
+</aside>
+<script>
+(function(){
+"use strict";
+const isSelftest=location.search.includes('selftest');
+let theme=localStorage.getItem('paintPremiumTheme')||'dark';
+document.body.dataset.theme=theme;
+const workEl=document.getElementById('work'),dock=document.getElementById('dock');
+const mainRow=document.createElement('div');mainRow.id='mainRow';
+workEl.parentNode.insertBefore(mainRow,workEl);mainRow.appendChild(workEl);mainRow.appendChild(dock);
+const rb=document.getElementById('recoverBar');mainRow.parentNode.insertBefore(rb,mainRow);
+const tb=document.getElementById('titlebar');
+const badge=document.createElement('span');badge.className='premBadge';badge.textContent='Premium';
+document.getElementById('docTitle').after(badge);
+const note=document.createElement('span');note.id='autosaveNote';
+const themeBtn=document.createElement('button');themeBtn.className='premBtn';themeBtn.title='Toggle dark / light theme';
+const dockBtn=document.createElement('button');dockBtn.className='premBtn';dockBtn.textContent='Panels';dockBtn.title='Show / hide premium panels';
+const helpBtn=document.createElement('button');helpBtn.className='premBtn';helpBtn.textContent='?';helpBtn.title='Keyboard shortcuts (?)';helpBtn.setAttribute('aria-label','Keyboard shortcuts');
+function syncThemeBtn(){themeBtn.textContent=theme==='dark'?'☀ Light':'🌙 Dark'}
+syncThemeBtn();
+themeBtn.onclick=()=>{theme=theme==='dark'?'light':'dark';document.body.dataset.theme=theme;localStorage.setItem('paintPremiumTheme',theme);syncThemeBtn()};
+dockBtn.onclick=()=>dock.classList.toggle('hidden');
+if(innerWidth<860)dock.classList.add('hidden');
+tb.append(note,themeBtn,dockBtn,helpBtn);
+helpBtn.onclick=()=>showDlg(`<h3>Keyboard shortcuts</h3><p style="line-height:1.9">
+<b>P</b> Pencil · <b>B</b> Brush · <b>E</b> Eraser · <b>F</b> Fill · <b>T</b> Text · <b>I</b> Picker · <b>M</b> Magnifier · <b>S</b> Select<br>
+<b>Ctrl+Z/Y</b> Undo/Redo · <b>Ctrl+S</b> Save · <b>Ctrl+O</b> Open · <b>Ctrl+A</b> Select all<br>
+<b>Ctrl+T</b> Free Transform (or Transform button / right-click) · <b>Enter</b> Commit · <b>Esc</b> Cancel<br>
+<b>Arrows</b> Nudge selection · <b>Delete</b> Delete selection · <b>Ctrl +/−/0</b> Zoom<br>
+<b>Shift</b> Constrain shapes &amp; proportional scale · <b>Alt</b> Scale from centre · Right-click draws with Color 2</p>`,[['Close',closeDlg]]);
+document.addEventListener('keydown',e=>{if(e.key==='?'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName))helpBtn.onclick()});
+function a11y(){document.querySelectorAll('button[title]:not([aria-label])').forEach(b=>b.setAttribute('aria-label',b.title))}
+new MutationObserver(()=>a11y()).observe(document.getElementById('ribbon'),{childList:true,subtree:true});a11y();
+let brushOpacity=1,lastPressure=0,exportQuality=.95,exportScale=1;
+const historyLog=[{label:'Opened Paint Premium',time:new Date()}];
+const PANES=[['layers','Layers'],['history','History'],['props','Properties'],['brushes','Brushes'],['colour','Colour'],['effects','Effects']];
+const tabsEl=document.getElementById('dockTabs'),bodyEl=document.getElementById('dockBody');
+PANES.forEach(([id,label],i)=>{
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('role','tab');
+ if(i===0)b.className='on';
+ b.onclick=()=>{tabsEl.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  bodyEl.querySelectorAll('.dockPane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+id));refreshPane(id)};
+ tabsEl.appendChild(b);
+ const pane=document.createElement('section');pane.className='dockPane'+(i===0?' on':'');pane.id='pane-'+id;
+ bodyEl.appendChild(pane);
+});
+const pane=id=>document.getElementById('pane-'+id);
+function refreshPane(id){({layers:renderLayers,history:renderHistory,props:renderProps,brushes:renderBrushes,colour:renderColour,effects:renderEffects}[id]||(()=>{}))()}
+let layers=[{name:'Background',canvas:null,visible:true,opacity:1,blend:'source-over'}],activeLayer=0;
+function layerThumb(c){const t=blank(88,60),x=t.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,88,60);x.drawImage(c||doc,0,0,88,60);return t.toDataURL('image/png')}
+function saveActiveLayer(){layers[activeLayer].canvas=cloneCanvas(doc)}
+function renderLayers(){
+ const p=pane('layers');
+ p.innerHTML=`<h4>Layers</h4><div id="layerList"></div>
+ <div class="chipGrid" style="margin-top:10px">
+  <button class="chip" id="lyAdd">＋ New layer<small>Blank layer on top</small></button>
+  <button class="chip" id="lyDup">⧉ Duplicate<small>Copy active layer</small></button>
+  <button class="chip" id="lyFlat">⬇ Flatten<small>Merge visible layers</small></button>
+  <button class="chip" id="lyDel">🗑 Delete<small>Remove active layer</small></button>
+ </div>
+ <h4>Active layer</h4>
+ <div class="prow"><label>Opacity</label><input type="range" id="lyOp" min="5" max="100" value="${Math.round(layers[activeLayer].opacity*100)}"><span class="val" id="lyOpV">${Math.round(layers[activeLayer].opacity*100)}%</span></div>
+ <div class="prow"><label>Blend</label><select id="lyBlend">${['source-over','multiply','screen','overlay','darken','lighten','difference'].map(m=>`<option ${m===layers[activeLayer].blend?'selected':''}>${m}</option>`).join('')}</select></div>
+ <p style="font-size:11.5px;opacity:.65;margin-top:8px">Draw on the active layer. Flatten merges all visible layers into one image.</p>`;
+ const list=p.querySelector('#layerList');
+ [...layers].map((L,i)=>[L,i]).reverse().forEach(([L,i])=>{
+  const row=document.createElement('div');row.className='layerRow'+(i===activeLayer?' on':'');
+  row.innerHTML=`<img alt=""><span class="nm">${L.name}</span><button class="iconBtn" title="Toggle visibility">${L.visible?'👁':'🚫'}</button>`;
+  row.querySelector('img').src=layerThumb(i===activeLayer?null:L.canvas);
+  row.onclick=e=>{if(e.target.tagName==='BUTTON')return;switchLayer(i)};
+  row.querySelector('button').onclick=()=>{L.visible=!L.visible;renderLayers()};
+  list.appendChild(row);
+ });
+ p.querySelector('#lyAdd').onclick=()=>{commitSelection();saveActiveLayer();
+  layers.push({name:'Layer '+layers.length,canvas:blank(doc.width,doc.height),visible:true,opacity:1,blend:'source-over'});
+  activeLayer=layers.length-1;doc.width=doc.width;dctx.clearRect(0,0,doc.width,doc.height);layout();
+  logHistory('New layer');renderLayers();markDirty()};
+ p.querySelector('#lyDup').onclick=()=>{saveActiveLayer();const L=layers[activeLayer];
+  layers.splice(activeLayer+1,0,{name:L.name+' copy',canvas:cloneCanvas(L.canvas),visible:true,opacity:L.opacity,blend:L.blend});
+  logHistory('Duplicate layer');renderLayers()};
+ p.querySelector('#lyDel').onclick=()=>{if(layers.length<2)return;layers.splice(activeLayer,1);
+  activeLayer=Math.max(0,activeLayer-1);loadLayer(activeLayer);logHistory('Delete layer');renderLayers()};
+ p.querySelector('#lyFlat').onclick=flattenLayers;
+ p.querySelector('#lyOp').oninput=e=>{layers[activeLayer].opacity=e.target.value/100;p.querySelector('#lyOpV').textContent=e.target.value+'%'};
+ p.querySelector('#lyBlend').onchange=e=>layers[activeLayer].blend=e.target.value;
+}
+function loadLayer(i){const L=layers[i];if(L.canvas){doc.width=L.canvas.width;doc.height=L.canvas.height;dctx.drawImage(L.canvas,0,0);layout()}}
+function switchLayer(i){if(i===activeLayer)return;commitSelection();saveActiveLayer();activeLayer=i;loadLayer(i);renderLayers()}
+function flattenLayers(){commitSelection();saveActiveLayer();pushUndo();
+ const out=blank(doc.width,doc.height),x=out.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,out.width,out.height);
+ layers.forEach(L=>{if(!L.visible||!L.canvas)return;x.save();x.globalAlpha=L.opacity;x.globalCompositeOperation=L.blend;x.drawImage(L.canvas,0,0);x.restore()});
+ doc.width=out.width;doc.height=out.height;dctx.drawImage(out,0,0);layout();
+ layers=[{name:'Flattened',canvas:null,visible:true,opacity:1,blend:'source-over'}];activeLayer=0;
+ logHistory('Flatten layers');renderLayers();markDirty()}
+function logHistory(label){historyLog.unshift({label,time:new Date()});if(historyLog.length>80)historyLog.pop();
+ if(pane('history').classList.contains('on'))renderHistory()}
+function renderHistory(){
+ const p=pane('history');
+ p.innerHTML=`<h4>History</h4>
+ <div class="chipGrid"><button class="chip" id="hUndo">↶ Undo<small>${undoStack.length} steps available</small></button>
+ <button class="chip" id="hRedo">↷ Redo<small>${redoStack.length} steps available</small></button></div>
+ <h4>Recent actions</h4>`+historyLog.map(h=>`<div class="histRow"><b>•</b><span style="flex:1">${h.label}</span><span style="opacity:.6">${h.time.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`).join('');
+ p.querySelector('#hUndo').onclick=()=>{undo();renderHistory()};
+ p.querySelector('#hRedo').onclick=()=>{redo();renderHistory()};
+}
+function renderProps(){
+ const p=pane('props');
+ p.innerHTML=`<h4>Tool</h4>
+ <div class="prow"><label>Active tool</label><b style="text-transform:capitalize">${tool}${tool==='brush'?' · '+brushType:''}${tool==='shape'?' · '+shapeType:''}</b></div>
+ <div class="prow"><label>Brush size</label><input type="range" id="prSize" min="1" max="80" value="${brushSize}"><span class="val" id="prSizeV">${brushSize}px</span></div>
+ <div class="prow"><label>Brush opacity</label><input type="range" id="prOp" min="5" max="100" value="${Math.round(brushOpacity*100)}"><span class="val" id="prOpV">${Math.round(brushOpacity*100)}%</span></div>
+ <div class="prow"><label>Stylus pressure</label><span id="prPressure">${lastPressure?Math.round(lastPressure*100)+'%':'— draw with a pen'}</span></div>
+ <h4>Canvas</h4>
+ <div class="prow"><label>Width</label><input type="number" id="prW" value="${doc.width}" min="1" style="width:90px"></div>
+ <div class="prow"><label>Height</label><input type="number" id="prH" value="${doc.height}" min="1" style="width:90px"></div>
+ <div class="chipGrid"><button class="chip" id="prApply">Apply size<small>Keep artwork top-left</small></button>
+ <button class="chip" id="prFit">Fit to screen<small>Zoom to fit window</small></button></div>
+ <h4>Export</h4>
+ <div class="prow"><label>Quality</label><input type="range" id="prQ" min="40" max="100" value="${Math.round(exportQuality*100)}"><span class="val" id="prQV">${Math.round(exportQuality*100)}%</span></div>
+ <div class="prow"><label>Export scale</label><select id="prScale">${[1,2,3].map(s=>`<option value="${s}" ${s===exportScale?'selected':''}>${s}× (${doc.width*s}×${doc.height*s})</option>`).join('')}</select></div>
+ <div class="chipGrid">${['png','jpeg','webp','bmp'].map(f=>`<button class="chip" data-exp="${f}">⬇ ${f.toUpperCase()}<small>Save image</small></button>`).join('')}</div>
+ <h4>Recent files</h4><div id="recentList"></div>`;
+ p.querySelector('#prSize').oninput=e=>{brushSize=+e.target.value;p.querySelector('#prSizeV').textContent=brushSize+'px'};
+ p.querySelector('#prOp').oninput=e=>{brushOpacity=e.target.value/100;p.querySelector('#prOpV').textContent=e.target.value+'%'};
+ p.querySelector('#prApply').onclick=()=>{pushUndo();setDocSize(Math.max(1,+p.querySelector('#prW').value),Math.max(1,+p.querySelector('#prH').value));logHistory('Resize canvas');markDirty();renderProps()};
+ p.querySelector('#prFit').onclick=()=>{const r=workEl.getBoundingClientRect();setZoom(Math.min((r.width-90)/doc.width,(r.height-90)/doc.height));logHistory('Fit to screen')};
+ p.querySelector('#prQ').oninput=e=>{exportQuality=e.target.value/100;p.querySelector('#prQV').textContent=e.target.value+'%'};
+ p.querySelector('#prScale').onchange=e=>exportScale=+e.target.value;
+ p.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>saveAs(b.dataset.exp));
+ renderRecent(p.querySelector('#recentList'));
+}
+function renderRecent(el){
+ let rec=[];try{rec=JSON.parse(localStorage.getItem('paintPremiumRecent')||'[]')}catch(e){}
+ el.innerHTML=rec.length?'':'<p style="font-size:12px;opacity:.65">Files you open or save will appear here.</p>';
+ rec.forEach(r=>{const row=document.createElement('div');row.className='recentRow';
+  row.innerHTML=`<img alt=""><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}</span><button class="iconBtn" title="Open">↗</button>`;
+  row.querySelector('img').src=r.thumb;
+  row.querySelector('button').onclick=()=>{const img=new Image();img.onload=()=>{pushUndo();doc.width=img.naturalWidth;doc.height=img.naturalHeight;dctx.drawImage(img,0,0);fileName=r.name;layout();logHistory('Open recent '+r.name);markDirty()};img.src=r.data};
+  el.appendChild(row)});
+}
+function addRecent(name){
+ try{const t=blank(88,60);t.getContext('2d').drawImage(doc,0,0,88,60);
+  let rec=JSON.parse(localStorage.getItem('paintPremiumRecent')||'[]');
+  rec=rec.filter(r=>r.name!==name);
+  rec.unshift({name,thumb:t.toDataURL('image/png'),data:doc.width*doc.height<900000?doc.toDataURL('image/png'):t.toDataURL('image/png')});
+  localStorage.setItem('paintPremiumRecent',JSON.stringify(rec.slice(0,6)))}catch(e){}
+}
+const PRESETS=[
+ ['Fine liner','✒','callig2',2,1,'#111111'],['Soft pencil','✏','natpencil',4,.8,'#333333'],
+ ['Bold marker','🖊','marker',14,.9,'#6a4dff'],['Watercolour wash','💧','watercolor',36,.35,'#00a2e8'],
+ ['Oil impasto','🎨','oil',22,1,'#e81123'],['Crayon texture','🖍','crayon',16,.85,'#ff7f27'],
+ ['Airbrush glow','💨','airbrush',30,.6,'#f5c451'],['Calligraphy','🖋','callig1',9,1,'#1c1e33'],
+ ['Studio brush','🖌','brush',8,1,'#22b14c'],['Soft eraser','🧽','brush',24,1,'#ffffff']];
+function renderBrushes(){
+ const p=pane('brushes');
+ p.innerHTML=`<h4>Brush presets</h4><div class="chipGrid">`+
+  PRESETS.map((pr,i)=>`<button class="chip" data-preset="${i}">${pr[1]} ${pr[0]}<small>${pr[3]}px · ${Math.round(pr[4]*100)}% opacity</small></button>`).join('')+
+ `</div><h4>All brushes</h4><div class="chipGrid">`+
+  BRUSHES.map(b=>`<button class="chip" data-brush="${b[0]}">${b[1]} ${b[2]}</button>`).join('')+`</div>`;
+ p.querySelectorAll('[data-preset]').forEach(btn=>btn.onclick=()=>{const pr=PRESETS[+btn.dataset.preset];
+  brushType=pr[2];brushSize=pr[3];brushOpacity=pr[4];color1=pr[5];tool='brush';renderRibbon();syncColors();logHistory('Brush preset '+pr[0])});
+ p.querySelectorAll('[data-brush]').forEach(btn=>btn.onclick=()=>{brushType=btn.dataset.brush;tool='brush';renderRibbon()});
+}
+function hslOf(hex){let[r,g,b]=hexRgb(hex).map(v=>v/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+ if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);
+  h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s*100,l*100]}
+function hexOfHsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2;
+ let[r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+ return rgbHex((r+m)*255,(g+m)*255,(b+m)*255)}
+function harmony(hex){const[h,s,l]=hslOf(hex);return{
+ Complementary:[hex,hexOfHsl(h+180,s,l)],
+ Analogous:[-40,-20,0,20,40].map(d=>hexOfHsl(h+d,s,l)),
+ Triadic:[0,120,240].map(d=>hexOfHsl(h+d,s,l)),
+ 'Split complement':[0,150,210].map(d=>hexOfHsl(h+d,s,l)),
+ Shades:[.25,.45,.65,.85,1].map(f=>hexOfHsl(h,s,Math.max(6,l*f))),
+ Tints:[0,.25,.5,.75].map(f=>hexOfHsl(h,s*(1-f*.7),l+(96-l)*f))}}
+function fillArea(paintFn,label){const hadSel=!!sel;if(!hadSel)commitSelection();pushUndo();
+ if(sel){const x=sel.canvas.getContext('2d');paintFn(x,sel.w,sel.h);positionSelection()}
+ else paintFn(dctx,doc.width,doc.height);
+ logHistory(label);markDirty()}
+function renderColour(){
+ const p=pane('colour'),har=harmony(color1);
+ p.innerHTML=`<h4>Colour harmony</h4>
+ <div class="prow"><label>Base colour</label><input type="color" id="coBase" value="${color1}" style="width:52px;height:34px;border:none;background:none;cursor:pointer"><b>${color1.toUpperCase()}</b></div>`+
+ Object.entries(har).map(([name,cols])=>`<div style="font-size:12px;opacity:.75;margin:10px 0 5px">${name}</div>
+  <div class="swatchRow">${cols.map(c=>`<button data-har="${c}" style="background:${c}" title="${c} — click: Color 1, right-click: Color 2"></button>`).join('')}</div>`).join('')+
+ `<h4>Gradient fill</h4>
+ <button class="gradBtn" id="coGrad" style="background:linear-gradient(90deg,${color1},${color2})">Fill with Color 1 → Color 2 gradient</button>
+ <div class="chipGrid" style="margin-top:7px">
+  <button class="chip" id="coGradV">Vertical gradient</button>
+  <button class="chip" id="coGradR">Radial gradient</button></div>
+ <h4>Pattern fill</h4>
+ <div class="chipGrid">
+  <button class="chip" data-pat="dots">●● Dots</button><button class="chip" data-pat="stripes">/// Stripes</button>
+  <button class="chip" data-pat="checker">▦ Checker</button><button class="chip" data-pat="grid">▩ Grid</button></div>
+ <p style="font-size:11.5px;opacity:.65;margin-top:8px">Fills apply to the current selection, or the whole canvas if nothing is selected.</p>`;
+ p.querySelector('#coBase').oninput=e=>{color1=e.target.value;syncColors();renderColour()};
+ p.querySelectorAll('[data-har]').forEach(b=>{b.onclick=()=>{color1=b.dataset.har;syncColors();renderColour()};
+  b.oncontextmenu=e=>{e.preventDefault();color2=b.dataset.har;syncColors();renderColour()}});
+ const grad=(dir)=>fillArea((x,w,h)=>{let g;
+   if(dir==='r')g=x.createRadialGradient(w/2,h/2,10,w/2,h/2,Math.max(w,h)/1.4);
+   else g=x.createLinearGradient(0,0,dir==='v'?0:w,dir==='v'?h:0);
+   g.addColorStop(0,color1);g.addColorStop(1,color2);x.fillStyle=g;x.fillRect(0,0,w,h)},'Gradient fill');
+ p.querySelector('#coGrad').onclick=()=>grad('h');
+ p.querySelector('#coGradV').onclick=()=>grad('v');
+ p.querySelector('#coGradR').onclick=()=>grad('r');
+ p.querySelectorAll('[data-pat]').forEach(b=>b.onclick=()=>fillArea((x,w,h)=>{
+   const t=blank(24,24),tx=t.getContext('2d');tx.fillStyle=color2;tx.fillRect(0,0,24,24);tx.fillStyle=color1;
+   if(b.dataset.pat==='dots'){tx.beginPath();tx.arc(6,6,4,0,7);tx.arc(18,18,4,0,7);tx.fill()}
+   else if(b.dataset.pat==='stripes'){tx.save();tx.translate(12,12);tx.rotate(-.6);tx.fillRect(-18,-3,36,6);tx.restore()}
+   else if(b.dataset.pat==='checker'){tx.fillRect(0,0,12,12);tx.fillRect(12,12,12,12)}
+   else{tx.fillRect(0,0,24,2);tx.fillRect(0,0,2,24)}
+   x.fillStyle=x.createPattern(t,'repeat');x.fillRect(0,0,w,h)},'Pattern fill '+b.dataset.pat));
+}
+function applyFilter(css,label){commitSelection();pushUndo();const src=cloneCanvas(doc);
+ dctx.save();dctx.filter=css;dctx.clearRect(0,0,doc.width,doc.height);dctx.drawImage(src,0,0);dctx.restore();
+ logHistory(label);markDirty()}
+function pixelFilter(fn,label){commitSelection();pushUndo();
+ const img=dctx.getImageData(0,0,doc.width,doc.height);fn(img.data);dctx.putImageData(img,0,0);
+ logHistory(label);markDirty()}
+function renderEffects(){
+ const p=pane('effects');
+ p.innerHTML=`<h4>Filters</h4><div class="chipGrid">
+  <button class="chip" data-fx="grayscale(1)">◐ Grayscale</button>
+  <button class="chip" data-fx="sepia(.85)">🟤 Sepia</button>
+  <button class="chip" data-fx="blur(2px)">🌫 Soft blur</button>
+  <button class="chip" data-fx="contrast(1.35) saturate(1.3)">✨ Vivid</button>
+  <button class="chip" data-fx="brightness(1.18)">☀ Brighten</button>
+  <button class="chip" data-fx="brightness(.82) contrast(1.1)">🌙 Moody</button>
+  <button class="chip" id="fxPoster">🎚 Posterize</button>
+  <button class="chip" id="fxPixel">▦ Pixelate</button>
+  <button class="chip" id="fxInvert">◑ Invert colours</button>
+  <button class="chip" id="fxSharpen">🔪 Sharpen</button></div>
+ <h4>Adjust</h4>
+ ${[['Brightness','brightness',50,150,100],['Contrast','contrast',50,180,100],['Saturation','saturate',0,220,100],['Hue shift','hue',-180,180,0]]
+   .map(a=>`<div class="prow"><label>${a[0]}</label><input type="range" id="adj-${a[1]}" min="${a[2]}" max="${a[3]}" value="${a[4]}"><span class="val" id="adjv-${a[1]}">${a[4]}</span></div>`).join('')}
+ <button class="gradBtn" id="adjApply" style="background:linear-gradient(90deg,var(--acc),var(--acc2))">Apply adjustments</button>`;
+ p.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>applyFilter(b.dataset.fx,'Filter '+b.textContent.trim()));
+ p.querySelector('#fxInvert').onclick=()=>{invertColors();logHistory('Invert colours')};
+ p.querySelector('#fxPoster').onclick=()=>pixelFilter(d=>{for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)d[i+k]=Math.round(d[i+k]/64)*64},'Posterize');
+ p.querySelector('#fxPixel').onclick=()=>{commitSelection();pushUndo();const s=10,src=cloneCanvas(doc);
+   const sw=Math.max(1,doc.width/s|0),sh=Math.max(1,doc.height/s|0),tmp=blank(sw,sh);
+   tmp.getContext('2d').drawImage(src,0,0,sw,sh);
+   dctx.save();dctx.imageSmoothingEnabled=false;dctx.drawImage(tmp,0,0,doc.width,doc.height);dctx.restore();
+   logHistory('Pixelate');markDirty()};
+ p.querySelector('#fxSharpen').onclick=()=>applyFilter('contrast(1.25) brightness(1.03) saturate(1.12)','Sharpen');
+ ['brightness','contrast','saturate','hue'].forEach(k=>{const i=p.querySelector('#adj-'+k);
+   i.oninput=()=>p.querySelector('#adjv-'+k).textContent=i.value});
+ p.querySelector('#adjApply').onclick=()=>{
+   const v=k=>p.querySelector('#adj-'+k).value;
+   applyFilter(`brightness(${v('brightness')/100}) contrast(${v('contrast')/100}) saturate(${v('saturate')/100}) hue-rotate(${v('hue')}deg)`,'Adjustments')};
+}
+const _pushUndo=pushUndo;
+pushUndo=function(){_pushUndo();
+ const cap=doc.width*doc.height>4000000?18:doc.width*doc.height>1500000?35:60;
+ while(undoStack.length>cap)undoStack.shift();syncUndo();scheduleAutosave()};
+const _markDirty=markDirty;
+markDirty=function(){_markDirty();scheduleAutosave()};
+const _stamp=stamp;
+stamp=function(x,y,color,size,type){const s=lastPressure>0&&lastPressure<1?size*(0.35+lastPressure*1.15):size;
+ dctx.save();dctx.globalAlpha=brushOpacity;_stamp(x,y,color,Math.max(.6,s),type);dctx.restore()};
+doc.addEventListener('pointermove',e=>{if(e.pointerType==='pen')lastPressure=e.pressure},{passive:true});
+doc.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')lastPressure=e.pressure},{passive:true});
+saveAs=function(fmt){commitSelection();commitText();
+ const ext=fmt==='jpeg'?'jpg':fmt;let src=doc;
+ if(exportScale>1){src=blank(doc.width*exportScale,doc.height*exportScale);
+  const x=src.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.drawImage(doc,0,0,src.width,src.height)}
+ const done=blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=fileName+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  dirty=false;addRecent(fileName);logHistory('Export '+ext.toUpperCase()+' '+Math.round(exportQuality*100)+'% '+exportScale+'×')};
+ if(fmt==='bmp'&&exportScale===1)done(bmpBlob());
+ else if(fmt==='bmp')src.toBlob(done,'image/png');
+ else src.toBlob(done,'image/'+fmt,exportQuality)};
+const _openFile=openFile;
+openFile=function(file){_openFile(file);if(file){logHistory('Open '+file.name);setTimeout(()=>addRecent(fileName),600)}};
+let autosaveTimer=null;
+function scheduleAutosave(){if(isSelftest)return;clearTimeout(autosaveTimer);
+ autosaveTimer=setTimeout(()=>{try{
+   if(doc.width*doc.height>2500000){note.textContent='Autosave off (large canvas)';return}
+   localStorage.setItem('paintPremiumAutosave',JSON.stringify({name:fileName,data:doc.toDataURL('image/png'),when:Date.now()}));
+   note.textContent='Autosaved '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  }catch(e){note.textContent='Autosave full'}},1200)}
+if(!isSelftest){try{const saved=JSON.parse(localStorage.getItem('paintPremiumAutosave')||'null');
+ if(saved&&saved.data){rb.style.display='flex';
+  document.getElementById('recoverYes').onclick=()=>{const img=new Image();
+   img.onload=()=>{doc.width=img.naturalWidth;doc.height=img.naturalHeight;dctx.drawImage(img,0,0);
+    fileName=saved.name||'Recovered';document.getElementById('docTitle').textContent=fileName+' - Paint';layout();rb.style.display='none';logHistory('Recovered autosave')};
+   img.src=saved.data};
+  document.getElementById('recoverNo').onclick=()=>{localStorage.removeItem('paintPremiumAutosave');rb.style.display='none'};
+ }}catch(e){}}
+const _syncColors=syncColors;
+syncColors=function(){_syncColors();if(pane('colour').classList.contains('on'))renderColour()};
+renderLayers();renderHistory();renderProps();renderBrushes();renderColour();renderEffects();
+window.__paintPremium={get layers(){return layers},flattenLayers,harmony,applyFilter,
+ setTheme:t=>{theme=t;document.body.dataset.theme=t;syncThemeBtn()}};
+})();
+</script>
+<!-- ===== /PAINT PREMIUM LAYER ===== -->
 </body></html>
